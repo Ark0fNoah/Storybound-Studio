@@ -1,0 +1,40 @@
+/* OneUpMotion v1.0.44 brand tokens + approved Storybound Studio dark adaptation. */
+:root {
+  color-scheme: dark;
+  --oum-black: #1b1b1b;
+  --oum-accent: #30f7c2;
+  --oum-accent-dark: #08caa0;
+  --oum-grey: #f2f2f2;
+  --oum-white: #fff;
+  --sb-bg: #141414;
+  --sb-surface: #222222;
+  --sb-elevated: #292929;
+  --sb-border: #363636;
+  --sb-text: #f2f2f2;
+  --sb-muted: #a1a1a1;
+  --sb-warning: #edbd75;
+  --sb-error: #ff8f91;
+  --sb-selected: #193a31;
+  --sb-radius: 22px;
+  --sb-radius-small: 12px;
+  --sb-radius-control: 13px;
+  --sb-font-body: "Mona Sans", Arial, sans-serif;
+  --sb-font-heading: "Elms Sans", "Mona Sans", Arial, sans-serif;
+  --sb-space-1: 4px;
+  --sb-space-2: 8px;
+  --sb-space-3: 12px;
+  --sb-space-4: 16px;
+  --sb-space-5: 20px;
+  --sb-space-6: 24px;
+  --sb-space-8: 32px;
+  --sb-sidebar: 224px;
+  --sb-header: 72px;
+  --sb-motion-fast: 220ms;
+  --sb-easing: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --sb-chart-secondary: #08a682;
+  --sb-chart-tertiary: #799d90;
+  --sb-chart-other: #626262;
+}
