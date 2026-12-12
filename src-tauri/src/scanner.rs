@@ -123,6 +123,10 @@ fn inspect(root: &Path, relative: &str, previous: &Cache) -> Result<(String, Ass
             hash,
             width: dimensions.map(|value| value.0),
             height: dimensions.map(|value| value.1),
+            status: None,
+            source: None,
+            logical_id: None,
+            reference_count: None,
         },
     ))
 }
@@ -194,7 +198,7 @@ mod tests {
         fs::write(root.path().join("second.txt"), "same").unwrap();
         fs::write(root.path().join("first.txt.import"), "same").unwrap();
         let (files, warnings) = scan(root.path(), &Cache::new());
-        assert!(warnings.is_empty());
+        assert!(warnings.is_empty(), "scanner warnings: {warnings:?}");
         assert_eq!(files["first.txt"].1.hash, files["second.txt"].1.hash);
         assert!(files["first.txt.import"].1.hash.is_none());
         assert_eq!(files["first.txt"].1.bytes, 4);

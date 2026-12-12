@@ -4,6 +4,7 @@ mod database;
 mod model;
 mod paths;
 mod scanner;
+mod storybound;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::{ImageFormat, ImageReader};
@@ -111,14 +112,21 @@ async fn scan_project(
         let mut connection = database::connect(&path)?;
         let root = active_project(&connection, &project)?;
         let previous = database::load(&connection, &project)?;
-        let (files, warnings) = scanner::scan(&root, &previous);
-        database::store(&mut connection, &project, &files, &warnings)?;
-        let mut files: Vec<_> = files.into_values().map(|(_, asset)| asset).collect();
-        files.sort_by(|first, second| first.path.cmp(&second.path));
+        let (mut cache, mut warnings) = scanner::scan(&root, &previous);
+        let mut files: Vec<_> = cache.values().map(|(_, asset)| asset.clone()).collect();
+        let logical_assets = storybound::enrich(&root, &mut files, &mut warnings);
+        for asset in &files {
+            if let Some((_, cached)) = cache.get_mut(&asset.path) {
+                *cached = asset.clone();
+            } else if asset.kind == "Missing reference" {
+                cache.insert(asset.path.clone(), ("virtual-reference".into(), asset.clone()));
+            }
+        }
+        database::store(&mut connection, &project, &cache, &warnings, &logical_assets)?;
         Ok(Index {
             files,
             warnings,
-            ..Index::default()
+            logical_assets,
         })
     })
     .await

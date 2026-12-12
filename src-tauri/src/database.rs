@@ -1,4 +1,4 @@
-use crate::model::{Asset, Index, Result, Settings};
+use crate::model::{Asset, Index, LogicalAsset, Result, Settings};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::{collections::HashMap, path::Path, time::Duration};
 
@@ -16,7 +16,8 @@ pub fn connect(path: &Path) -> Result<Connection> {
            project TEXT NOT NULL, path TEXT NOT NULL, fingerprint TEXT NOT NULL, document TEXT NOT NULL,
            PRIMARY KEY(project, path)
          );
-         CREATE TABLE IF NOT EXISTS scan_warnings_v1 (project TEXT PRIMARY KEY, document TEXT NOT NULL);",
+         CREATE TABLE IF NOT EXISTS scan_warnings_v1 (project TEXT PRIMARY KEY, document TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS logical_asset_cache_v1 (project TEXT PRIMARY KEY, document TEXT NOT NULL);",
     )?;
     Ok(connection)
 }
@@ -77,10 +78,20 @@ pub fn indexed(connection: &Connection, project: &str) -> Result<Index> {
     let warnings = json
         .and_then(|value| serde_json::from_str(&value).ok())
         .unwrap_or_default();
+    let logical_json: Option<String> = connection
+        .query_row(
+            "SELECT document FROM logical_asset_cache_v1 WHERE project=?1",
+            [project],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let logical_assets = logical_json
+        .and_then(|value| serde_json::from_str(&value).ok())
+        .unwrap_or_default();
     Ok(Index {
         files,
         warnings,
-        ..Index::default()
+        logical_assets,
     })
 }
 
@@ -92,6 +103,7 @@ pub fn store(
     project: &str,
     files: &Cache,
     warnings: &[String],
+    logical_assets: &[LogicalAsset],
 ) -> Result<()> {
     let transaction = connection.transaction()?;
     transaction.execute("DELETE FROM asset_cache_v1 WHERE project=?1", [project])?;
@@ -110,6 +122,10 @@ pub fn store(
     transaction.execute(
         "INSERT INTO scan_warnings_v1 VALUES (?1, ?2) ON CONFLICT(project) DO UPDATE SET document=excluded.document",
         params![project, serde_json::to_string(warnings)?],
+    )?;
+    transaction.execute(
+        "INSERT INTO logical_asset_cache_v1 VALUES (?1, ?2) ON CONFLICT(project) DO UPDATE SET document=excluded.document",
+        params![project, serde_json::to_string(logical_assets)?],
     )?;
     transaction.commit()?;
     Ok(())
@@ -143,7 +159,7 @@ mod tests {
         .unwrap();
         let (files, warnings) = scanner::scan(&project_path.canonicalize().unwrap(), &Cache::new());
         assert_eq!(files.len(), 1);
-        store(&mut connection, project, &files, &warnings).unwrap();
+        store(&mut connection, project, &files, &warnings, &[]).unwrap();
         drop(connection);
 
         let mut connection = connect(&db_path).unwrap();
@@ -161,6 +177,7 @@ mod tests {
             project,
             &Cache::new(),
             &["test warning".into()],
+            &[],
         )
         .unwrap();
         let snapshot = indexed(&connection, project).unwrap();

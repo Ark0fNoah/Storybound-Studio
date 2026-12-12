@@ -184,10 +184,14 @@ export function Duplicates({
           <Empty>No exact source file groups are indexed.</Empty>
         )}
       </Panel>
-      {demo && (
+      {(demo || files.some((file) => file.status === "Potentially replaced legacy")) && (
         <Panel title="Other candidates">
           <AssetTable
-            files={files.filter((file) => file.status === "Legacy")}
+            files={files.filter(
+              (file) =>
+                file.status === "Legacy" ||
+                file.status === "Potentially replaced legacy",
+            )}
             open={inspect}
           />
         </Panel>
@@ -258,12 +262,12 @@ export function References({
                 <p>
                   {demo
                     ? "Example story, chapter and library dependencies"
-                    : "Reference resolution unavailable"}
+                    : `${asset.referenceCount ?? 0} observed Storybound reference${asset.referenceCount === 1 ? "" : "s"}`}
                 </p>
                 <p className="muted">
                   {demo
                     ? "Development fixtures · illustrative dependencies"
-                    : "Dynamic paths and fallback rules require the Storybound adapter."}
+                    : "Catalog IDs, aliases and direct resource paths are indexed read-only. Dynamic runtime-only paths remain review-only."}
                 </p>
               </div>
             </div>
@@ -277,7 +281,7 @@ export function References({
       </Panel>
       <Panel title="Unresolved assets">
         <AssetTable
-          files={demo ? files.filter((file) => file.status === "Missing") : []}
+          files={files.filter((file) => file.status === "Missing")}
           open={inspect}
         />
       </Panel>
@@ -307,14 +311,12 @@ export function ArchiveScreen({
       />
       <Panel title="Legacy candidates">
         <AssetTable
-          files={
-            demo
-              ? files.filter(
-                  (file) =>
-                    file.status === "Legacy" || file.status === "Duplicate",
-                )
-              : []
-          }
+          files={files.filter(
+            (file) =>
+              file.status === "Legacy" ||
+              file.status === "Duplicate" ||
+              file.status === "Potentially replaced legacy",
+          )}
           open={inspect}
         />
         <Notice>

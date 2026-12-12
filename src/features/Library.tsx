@@ -262,10 +262,14 @@ export function Library({
             ? ["All", "Active", "Legacy", "Duplicate", "Missing"]
             : [
                 "All",
+                "Active",
+                "Potentially replaced legacy",
+                "Missing",
                 "Source",
                 "Import settings",
                 "Imported cache",
                 "Generated",
+                "Missing reference",
               ]
           ).map((item) => (
             <option key={item}>{item}</option>
@@ -358,7 +362,9 @@ export function Library({
         </div>
       )}
       {!demo && (category === "Character" || category === "Background") && (
-        <p className="muted">Logical groups require the Storybound resolver.</p>
+        <p className="muted">
+          Storybound grouping preserves physical files while exposing their logical identities.
+        </p>
       )}
       {focus && (
         <Panel
@@ -377,6 +383,16 @@ export function Library({
           <Field label="Status">
             <Badge>{focus.status ?? "Indexed"}</Badge>
           </Field>
+          {focus.logicalId && (
+            <Field label="Logical asset">
+              <strong>{focus.logicalId}</strong>
+            </Field>
+          )}
+          {focus.referenceCount !== undefined && (
+            <Field label="Observed references">
+              <strong>{focus.referenceCount}</strong>
+            </Field>
+          )}
           {focus.width && (
             <Field label="Dimensions">
               <strong>

@@ -77,6 +77,7 @@ fn configured_path(path: &str, directory: bool) -> Result<PathBuf> {
 // Function/feature: Resolve an in-project path and rule out traversal
 //───────────────────────────────────────
 pub fn asset_path(root: &Path, relative: &str) -> Result<PathBuf> {
+    let root = root.canonicalize()?;
     let path = Path::new(relative);
     if path.as_os_str().is_empty()
         || path
@@ -85,7 +86,7 @@ pub fn asset_path(root: &Path, relative: &str) -> Result<PathBuf> {
     {
         return Err("Invalid project-relative asset path.".into());
     }
-    let mut resolved = root.to_path_buf();
+    let mut resolved = root.clone();
     for component in path.components() {
         resolved.push(component.as_os_str());
         if resolved.symlink_metadata()?.file_type().is_symlink() {
@@ -93,7 +94,7 @@ pub fn asset_path(root: &Path, relative: &str) -> Result<PathBuf> {
         }
     }
     let path = resolved.canonicalize()?;
-    if !path.starts_with(root) || !path.is_file() {
+    if !path.starts_with(&root) || !path.is_file() {
         return Err("Asset is outside the project or is not a file.".into());
     }
     Ok(path)

@@ -1,6 +1,10 @@
 export type Category = "Image" | "Character" | "Background" | "Audio" | "Other";
 export type FileKind =
-  "Source" | "Import settings" | "Imported cache" | "Generated";
+  | "Source"
+  | "Import settings"
+  | "Imported cache"
+  | "Generated"
+  | "Missing reference";
 export interface Asset {
   path: string;
   name: string;
@@ -14,11 +18,15 @@ export interface Asset {
   status?: string;
   source?: string;
   logicalId?: string;
+  referenceCount?: number;
 }
 export interface LogicalAsset {
   id: string;
   name: string;
   filePaths: string[];
+  category?: Category;
+  source?: string;
+  status?: string;
 }
 export interface Index {
   files: Asset[];
